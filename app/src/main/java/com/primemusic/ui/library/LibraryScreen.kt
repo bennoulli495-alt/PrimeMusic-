@@ -20,12 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.primemusic.data.player.PlayerController
 import com.primemusic.ui.components.SongListItem
 import com.primemusic.util.PermissionUtils
 
@@ -34,6 +36,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val playerController = remember { PlayerController.getInstance(context) }
     val uiState by viewModel.uiState.collectAsState()
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -78,7 +81,10 @@ fun LibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 items(uiState.songs, key = { it.id }) { song ->
-                    SongListItem(song = song)
+                    SongListItem(
+                        song = song,
+                        onClick = { playerController.playSong(song, uiState.songs) }
+                    )
                 }
             }
         }
