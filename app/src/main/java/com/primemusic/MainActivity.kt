@@ -10,7 +10,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
-import com.primemusic.data.sample.SampleData
 import com.primemusic.ui.components.MiniPlayer
 import com.primemusic.ui.navigation.BottomNavBar
 import com.primemusic.ui.navigation.PrimeNavHost
@@ -35,10 +34,12 @@ fun PrimeMusicApp() {
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             Column {
+                // Phase 5 (playback) မှာ real song ကို pass လုပ်မယ်။
+                // ခုတော့ null → MiniPlayer က ဘာမှ မပြဘူး။
                 MiniPlayer(
-                    song = SampleData.currentlyPlaying,
+                    song = null,
                     isPlaying = false,
-                    onPlayPauseClick = { /* Phase 5 will wire up real playback */ }
+                    onPlayPauseClick = {}
                 )
                 BottomNavBar(navController = navController)
             }
