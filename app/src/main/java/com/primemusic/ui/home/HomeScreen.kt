@@ -11,16 +11,27 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.primemusic.data.model.Album
-import com.primemusic.data.sample.SampleData
 import com.primemusic.ui.components.AlbumCard
 import com.primemusic.ui.components.SectionHeader
 import com.primemusic.ui.components.SongListItem
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    viewModel: HomeViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -28,44 +39,35 @@ fun HomeScreen() {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // 1. Header
         item { HomeHeader() }
 
-        // 2. Recently Played
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionHeader(title = "Recently Played")
-                SampleData.recentlyPlayed.forEach { song ->
-                    SongListItem(song = song)
+        if (!uiState.hasPermission) {
+            item {
+                Text(
+                    text = "Open Library tab to grant permission and scan your music.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        if (uiState.recentlyAdded.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionHeader(title = "Recently Added")
+                    uiState.recentlyAdded.forEach { song ->
+                        SongListItem(song = song)
+                    }
                 }
             }
         }
 
-        // 3. Recently Added
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionHeader(title = "Recently Added")
-                SampleData.recentlyAdded.forEach { song ->
-                    SongListItem(song = song)
+        if (uiState.albums.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionHeader(title = "Albums")
+                    AlbumsRow(albums = uiState.albums)
                 }
-            }
-        }
-
-        // 4. Favorites
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionHeader(title = "Favorites")
-                SampleData.favorites.forEach { song ->
-                    SongListItem(song = song)
-                }
-            }
-        }
-
-        // 5. Albums (horizontal scroll)
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionHeader(title = "Albums")
-                AlbumsRow(albums = SampleData.albums)
             }
         }
     }
@@ -89,9 +91,7 @@ private fun HomeHeader() {
 
 @Composable
 private fun AlbumsRow(albums: List<Album>) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(albums, key = { it.id }) { album ->
             AlbumCard(album = album)
         }
