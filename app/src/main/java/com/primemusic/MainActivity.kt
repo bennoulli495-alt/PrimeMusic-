@@ -3,12 +3,15 @@ package com.primemusic
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
+import com.primemusic.data.sample.SampleData
+import com.primemusic.ui.components.MiniPlayer
 import com.primemusic.ui.navigation.BottomNavBar
 import com.primemusic.ui.navigation.PrimeNavHost
 import com.primemusic.ui.theme.PrimeMusicTheme
@@ -30,7 +33,16 @@ fun PrimeMusicApp() {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { BottomNavBar(navController = navController) }
+        bottomBar = {
+            Column {
+                MiniPlayer(
+                    song = SampleData.currentlyPlaying,
+                    isPlaying = false,
+                    onPlayPauseClick = { /* Phase 5 will wire up real playback */ }
+                )
+                BottomNavBar(navController = navController)
+            }
+        }
     ) { innerPadding ->
         PrimeNavHost(
             navController = navController,
