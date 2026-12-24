@@ -5,6 +5,9 @@ data class Song(
     val title: String,
     val artist: String,
     val album: String,
+    val albumId: Long,
     val durationMs: Long,
-    val artworkColor: Long
+    val uri: String,
+    val artworkUri: String?,
+    val dateAdded: Long
 )
