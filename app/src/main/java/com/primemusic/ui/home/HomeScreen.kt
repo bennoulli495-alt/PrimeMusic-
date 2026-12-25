@@ -19,9 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.primemusic.data.model.Album
+import com.primemusic.data.database.RecentlyPlayedAlbumEntity
 import com.primemusic.data.player.PlayerController
-import com.primemusic.ui.components.AlbumCard
+import com.primemusic.ui.components.RecentlyPlayedAlbumCard
 import com.primemusic.ui.components.SectionHeader
 import com.primemusic.ui.components.SongListItem
 
@@ -56,25 +56,31 @@ fun HomeScreen(
             }
         }
 
+        if (uiState.recentlyPlayedAlbums.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionHeader(title = "Recently Played")
+                    RecentlyPlayedRow(albums = uiState.recentlyPlayedAlbums)
+                }
+            }
+        }
+
         if (uiState.recentlyAdded.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionHeader(title = "Recently Added")
                     uiState.recentlyAdded.forEach { song ->
+                        val isFav = song.id in uiState.favoriteIds
                         SongListItem(
                             song = song,
-                            onClick = { playerController.playSong(song, uiState.recentlyAdded) }
+                            isFavorite = isFav,
+                            showHeartIcon = isFav,
+                            onToggleFavorite = { viewModel.toggleFavorite(song.id) },
+                            onClick = {
+                                playerController.playSong(song, uiState.recentlyAdded)
+                            }
                         )
                     }
-                }
-            }
-        }
-
-        if (uiState.albums.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionHeader(title = "Albums")
-                    AlbumsRow(albums = uiState.albums)
                 }
             }
         }
@@ -98,10 +104,14 @@ private fun HomeHeader() {
 }
 
 @Composable
-private fun AlbumsRow(albums: List<Album>) {
+private fun RecentlyPlayedRow(albums: List<RecentlyPlayedAlbumEntity>) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(albums, key = { it.id }) { album ->
-            AlbumCard(album = album)
+        items(albums, key = { it.albumId }) { album ->
+            RecentlyPlayedAlbumCard(
+                albumId = album.albumId,
+                songTitle = album.lastSongTitle,
+                albumName = album.albumName
+            )
         }
     }
 }
