@@ -12,13 +12,24 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.primemusic.data.model.PlayerState
 import com.primemusic.data.model.Song
+import com.primemusic.data.repository.RecentlyPlayedRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 class PlayerController private constructor(
     private val appContext: Context
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val recentlyPlayedRepository by lazy {
+        RecentlyPlayedRepository.getInstance(appContext)
+    }
+    private var lastRecordedSongId: Long? = null
+
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()
 
@@ -127,6 +138,19 @@ class PlayerController private constructor(
         }
         val index = ctrl.currentMediaItemIndex
         val song = currentQueue.getOrNull(index)
+
+        // Record play when a new song starts playing
+        if (ctrl.isPlaying && song != null && song.id != lastRecordedSongId) {
+            lastRecordedSongId = song.id
+            scope.launch {
+                try {
+                    recentlyPlayedRepository.recordPlay(song)
+                } catch (e: Exception) {
+                    // Silent fail
+                }
+            }
+        }
+
         _state.value = PlayerState(
             currentSong = song,
             isPlaying = ctrl.isPlaying,
