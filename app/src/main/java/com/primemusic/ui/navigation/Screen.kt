@@ -1,6 +1,7 @@
 package com.primemusic.ui.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.QueueMusic
@@ -16,6 +17,7 @@ sealed class Screen(
     data object Library : Screen("library", "Library", Icons.Default.LibraryMusic)
     data object Playlists : Screen("playlists", "Playlists", Icons.Default.QueueMusic)
     data object Settings : Screen("settings", "Settings", Icons.Default.Settings)
+    data object Favorites : Screen("favorites", "Favorites", Icons.Default.Favorite)
 }
 
 val bottomNavItems = listOf(
