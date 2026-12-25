@@ -28,6 +28,7 @@ import com.primemusic.data.player.PlayerController
 import com.primemusic.ui.components.MiniPlayer
 import com.primemusic.ui.navigation.BottomNavBar
 import com.primemusic.ui.navigation.PrimeNavHost
+import com.primemusic.ui.player.FullPlayerSheet
 import com.primemusic.ui.theme.PrimeMusicTheme
 
 class MainActivity : ComponentActivity() {
@@ -70,6 +71,8 @@ fun PrimeMusicApp() {
         }
     }
 
+    var showFullPlayer by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -77,7 +80,8 @@ fun PrimeMusicApp() {
                 MiniPlayer(
                     song = playerState.currentSong,
                     isPlaying = playerState.isPlaying,
-                    onPlayPauseClick = { playerController.togglePlayPause() }
+                    onPlayPauseClick = { playerController.togglePlayPause() },
+                    onClick = { showFullPlayer = true }
                 )
                 BottomNavBar(navController = navController)
             }
@@ -86,6 +90,20 @@ fun PrimeMusicApp() {
         PrimeNavHost(
             navController = navController,
             modifier = Modifier.padding(innerPadding)
+        )
+    }
+
+    if (showFullPlayer && playerState.currentSong != null) {
+        FullPlayerSheet(
+            playerState = playerState,
+            onDismiss = { showFullPlayer = false },
+            onPlayPauseClick = { playerController.togglePlayPause() },
+            onNextClick = { playerController.next() },
+            onPreviousClick = { playerController.previous() },
+            onSeek = { playerController.seekTo(it) },
+            onToggleShuffle = { playerController.toggleShuffle() },
+            onCycleRepeat = { playerController.cycleRepeatMode() },
+            onRefreshPosition = { playerController.refreshPosition() }
         )
     }
 }
