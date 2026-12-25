@@ -30,6 +30,11 @@ class PlayerController private constructor(
         override fun onEvents(player: Player, events: Player.Events) {
             updateState()
         }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            _state.value = _state.value.copy(currentPositionMs = 0)
+            updateState()
+        }
     }
 
     fun initialize() {
@@ -69,6 +74,51 @@ class PlayerController private constructor(
         if (ctrl.isPlaying) ctrl.pause() else ctrl.play()
     }
 
+    fun seekTo(positionMs: Long) {
+        val ctrl = controller ?: return
+        val clamped = positionMs.coerceIn(0, _state.value.durationMs.coerceAtLeast(0))
+        ctrl.seekTo(clamped)
+        _state.value = _state.value.copy(currentPositionMs = clamped)
+    }
+
+    fun next() {
+        controller?.seekToNextMediaItem()
+    }
+
+    fun previous() {
+        val ctrl = controller ?: return
+        if (ctrl.currentPosition > 3000) {
+            ctrl.seekTo(0)
+            _state.value = _state.value.copy(currentPositionMs = 0)
+        } else {
+            ctrl.seekToPreviousMediaItem()
+        }
+    }
+
+    fun toggleShuffle() {
+        val ctrl = controller ?: return
+        ctrl.shuffleModeEnabled = !ctrl.shuffleModeEnabled
+    }
+
+    fun cycleRepeatMode() {
+        val ctrl = controller ?: return
+        val nextMode = when (ctrl.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+        ctrl.repeatMode = nextMode
+    }
+
+    fun refreshPosition() {
+        val ctrl = controller ?: return
+        if (ctrl.currentMediaItem == null) return
+        val pos = ctrl.currentPosition.coerceAtLeast(0)
+        if (_state.value.currentPositionMs != pos) {
+            _state.value = _state.value.copy(currentPositionMs = pos)
+        }
+    }
+
     private fun updateState() {
         val ctrl = controller
         if (ctrl == null) {
@@ -79,7 +129,11 @@ class PlayerController private constructor(
         val song = currentQueue.getOrNull(index)
         _state.value = PlayerState(
             currentSong = song,
-            isPlaying = ctrl.isPlaying
+            isPlaying = ctrl.isPlaying,
+            currentPositionMs = _state.value.currentPositionMs,
+            durationMs = song?.durationMs ?: 0,
+            repeatMode = ctrl.repeatMode,
+            shuffleMode = ctrl.shuffleModeEnabled
         )
     }
 
