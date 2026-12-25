@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.primemusic.data.model.Song
+import com.primemusic.data.repository.FavoritesRepository
 import com.primemusic.data.repository.MusicRepository
 import com.primemusic.util.PermissionUtils
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.launch
 
 data class LibraryUiState(
     val songs: List<Song> = emptyList(),
+    val favoriteIds: Set<Long> = emptySet(),
     val isLoading: Boolean = false,
     val hasPermission: Boolean = false,
     val error: String? = null
@@ -20,9 +22,18 @@ data class LibraryUiState(
 
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = MusicRepository(application)
+    private val favoritesRepository = FavoritesRepository.getInstance(application)
 
     private val _uiState = MutableStateFlow(LibraryUiState())
     val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            favoritesRepository.favoriteIds.collect { ids ->
+                _uiState.value = _uiState.value.copy(favoriteIds = ids)
+            }
+        }
+    }
 
     fun checkPermissionAndLoad() {
         val hasPermission = PermissionUtils.hasAudioPermission(getApplication())
@@ -48,6 +59,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                     error = e.message ?: "Failed to load songs"
                 )
             }
+        }
+    }
+
+    fun toggleFavorite(songId: Long) {
+        viewModelScope.launch {
+            favoritesRepository.toggleFavorite(songId)
         }
     }
 
