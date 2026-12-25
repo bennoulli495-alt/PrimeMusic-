@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
@@ -32,6 +34,8 @@ import com.primemusic.data.model.Song
 @Composable
 fun SongListItem(
     song: Song,
+    isFavorite: Boolean? = null,
+    onToggleFavorite: () -> Unit = {},
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -73,7 +77,20 @@ fun SongListItem(
             )
         }
 
-        IconButton(onClick = { /* Phase 5+ */ }) {
+        if (isFavorite != null) {
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Default.Favorite
+                    else Icons.Default.FavoriteBorder,
+                    contentDescription = if (isFavorite) "Remove from favorites"
+                    else "Add to favorites",
+                    tint = if (isFavorite) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        IconButton(onClick = { /* Phase 6c: Add to playlist menu */ }) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
                 contentDescription = "More options",
