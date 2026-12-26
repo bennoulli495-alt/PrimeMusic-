@@ -18,11 +18,19 @@ sealed class Screen(
     data object Playlists : Screen("playlists", "Playlists", Icons.Default.QueueMusic)
     data object Settings : Screen("settings", "Settings", Icons.Default.Settings)
     data object Favorites : Screen("favorites", "Favorites", Icons.Default.Favorite)
+
+    data object PlaylistDetail : Screen(
+        route = "playlist/{playlistId}",
+        label = "Playlist",
+        icon = Icons.Default.QueueMusic
+    ) {
+        const val ARG_PLAYLIST_ID = "playlistId"
+        fun createRoute(playlistId: Long): String = "playlist/$playlistId"
+    }
 }
 
 val bottomNavItems = listOf(
     Screen.Home,
     Screen.Library,
-    Screen.Playlists,
     Screen.Settings
 )
