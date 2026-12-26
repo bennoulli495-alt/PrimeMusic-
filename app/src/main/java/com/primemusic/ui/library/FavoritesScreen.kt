@@ -20,15 +20,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.primemusic.data.database.PlaylistEntity
+import com.primemusic.data.model.Song
 import com.primemusic.data.player.PlayerController
+import com.primemusic.data.repository.PlaylistRepository
+import com.primemusic.ui.components.AddToPlaylistDialog
 import com.primemusic.ui.components.SongListItem
+import kotlinx.coroutines.launch
 
 @Composable
 fun FavoritesScreen(
@@ -37,7 +45,18 @@ fun FavoritesScreen(
 ) {
     val context = LocalContext.current
     val playerController = remember { PlayerController.getInstance(context) }
+    val playlistRepository = remember { PlaylistRepository.getInstance(context) }
     val favoriteSongs by viewModel.favoriteSongs.collectAsState()
+
+    var songForPlaylist by remember { mutableStateOf<Song?>(null) }
+    var playlists by remember { mutableStateOf<List<PlaylistEntity>>(emptyList()) }
+    val scope = rememberCoroutineScope()
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        launch {
+            playlistRepository.allPlaylists.collect { playlists = it }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -71,12 +90,29 @@ fun FavoritesScreen(
                     SongListItem(
                         song = song,
                         isFavorite = true,
+                        showHeartIcon = true,
                         onToggleFavorite = { viewModel.toggleFavorite(song.id) },
+                        onAddToPlaylist = { songForPlaylist = song },
                         onClick = { playerController.playSong(song, favoriteSongs) }
                     )
                 }
             }
         }
+    }
+
+    songForPlaylist?.let { song ->
+        AddToPlaylistDialog(
+            songTitle = song.title,
+            playlists = playlists,
+            onDismiss = { songForPlaylist = null },
+            onSelectPlaylist = { playlist ->
+                scope.launch {
+                    playlistRepository.addSongToPlaylist(playlist.id, song.id)
+                }
+                songForPlaylist = null
+            },
+            onCreateNew = { songForPlaylist = null }
+        )
     }
 }
 
