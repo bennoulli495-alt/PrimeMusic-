@@ -15,6 +15,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,11 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.primemusic.data.model.Song
 import com.primemusic.data.player.PlayerController
 import com.primemusic.ui.components.AddSongsSheet
+import com.primemusic.ui.components.DeletePlaylistDialog
+import com.primemusic.ui.components.RenamePlaylistDialog
 import com.primemusic.ui.components.SongListItem
 
 @Composable
@@ -48,6 +55,9 @@ fun PlaylistDetailScreen(
     val playerController = remember { PlayerController.getInstance(context) }
     val uiState by viewModel.uiState.collectAsState()
     var showAddSongs by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
+    var showDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(playlistId) {
         viewModel.load(playlistId)
@@ -71,8 +81,53 @@ fun PlaylistDetailScreen(
                 Text(
                     text = uiState.playlist?.name ?: "Playlist",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                Box {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "More options",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Rename") },
+                            onClick = {
+                                showMenu = false
+                                showRename = true
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Delete") },
+                            onClick = {
+                                showMenu = false
+                                showDelete = true
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        )
+                    }
+                }
             }
 
             if (uiState.songs.isEmpty()) {
@@ -90,8 +145,9 @@ fun PlaylistDetailScreen(
                     items(uiState.songs, key = { it.id }) { song ->
                         SongListItem(
                             song = song,
-                            isFavorite = false,
                             showHeartIcon = false,
+                            showRemoveFromPlaylist = true,
+                            onRemoveFromPlaylist = { viewModel.removeSong(song.id) },
                             onClick = {
                                 playerController.playSong(song, uiState.songs)
                             }
@@ -113,7 +169,6 @@ fun PlaylistDetailScreen(
                 imageVector = Icons.Default.Add,
                 contentDescription = null
             )
-            Spacer(modifier = Modifier.height(0.dp))
             Text(
                 text = "Add Songs",
                 modifier = Modifier.padding(start = 8.dp)
@@ -129,6 +184,30 @@ fun PlaylistDetailScreen(
             onConfirm = { songIds ->
                 viewModel.addSongs(songIds)
                 showAddSongs = false
+            }
+        )
+    }
+
+    if (showRename) {
+        RenamePlaylistDialog(
+            currentName = uiState.playlist?.name ?: "",
+            onDismiss = { showRename = false },
+            onRename = { newName ->
+                viewModel.rename(newName)
+                showRename = false
+            }
+        )
+    }
+
+    if (showDelete) {
+        DeletePlaylistDialog(
+            playlistName = uiState.playlist?.name ?: "this playlist",
+            onDismiss = { showDelete = false },
+            onConfirm = {
+                showDelete = false
+                viewModel.delete {
+                    onBackClick()
+                }
             }
         )
     }
