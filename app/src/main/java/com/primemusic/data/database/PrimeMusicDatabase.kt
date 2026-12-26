@@ -11,15 +11,19 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         FavoriteEntity::class,
         RecentlyPlayedSongEntity::class,
-        RecentlyPlayedAlbumEntity::class
+        RecentlyPlayedAlbumEntity::class,
+        PlaylistEntity::class,
+        PlaylistSongEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class PrimeMusicDatabase : RoomDatabase() {
     abstract fun favoriteDao(): FavoriteDao
     abstract fun recentlyPlayedSongDao(): RecentlyPlayedSongDao
     abstract fun recentlyPlayedAlbumDao(): RecentlyPlayedAlbumDao
+    abstract fun playlistDao(): PlaylistDao
+    abstract fun playlistSongDao(): PlaylistSongDao
 
     companion object {
         @Volatile
@@ -50,6 +54,30 @@ abstract class PrimeMusicDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `playlists` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `playlist_songs` (
+                        `playlistId` INTEGER NOT NULL,
+                        `songId` INTEGER NOT NULL,
+                        `addedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`playlistId`, `songId`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): PrimeMusicDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -57,7 +85,7 @@ abstract class PrimeMusicDatabase : RoomDatabase() {
                     PrimeMusicDatabase::class.java,
                     "primemusic.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }
